@@ -5,21 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Patient record | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { max-width: 48rem; margin: 0 auto; padding: 1.25rem; font: 1rem/1.55 system-ui, sans-serif; color: #17212b; background: #f5f7fa; }
+    body {
+      max-width: 48rem;
+      margin: 0 auto;
+      padding: 1.25rem;
+      color: #17212b;
+      background: #f5f7fa;
+      font: 1rem/1.55 system-ui, sans-serif;
+    }
     main { padding-bottom: 2rem; }
     h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); }
     section { margin-top: 1.25rem; }
-    .card { padding: 1rem; border: 1px solid #cbd5df; border-radius: .75rem; background: white; }
-    .identity { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .8rem 1rem; margin: 0; }
+    .card {
+      padding: 1rem;
+      border: 1px solid #cbd5df;
+      border-radius: .75rem;
+      background: white;
+    }
+    .identity {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      gap: .8rem 1rem;
+      margin: 0;
+    }
     dt { font-weight: 650; }
     dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
-    .result { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1.5fr); gap: .25rem 1rem; padding: .8rem 0; border-top: 1px solid #d7dfe7; }
+    .result {
+      display: grid;
+      grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1.5fr);
+      gap: .25rem 1rem;
+      padding: .8rem 0;
+      border-top: 1px solid #d7dfe7;
+    }
     .result:first-child { border-top: 0; padding-top: 0; }
     .date { display: block; font-size: .9rem; font-weight: 400; }
-    #error { padding: .8rem; border-left: .25rem solid #8b2c24; background: white; }
+    #error {
+      padding: .8rem;
+      border-left: .25rem solid #8b2c24;
+      background: white;
+    }
+    button, textarea { font: inherit; }
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 5rem;
+    }
+    #qr { margin-top: .75rem; }
     a { color: #064f8c; }
-    @media (max-width: 28rem) { .result { grid-template-columns: 1fr; gap: .15rem; } }
+    @media (max-width: 28rem) {
+      .result { grid-template-columns: 1fr; gap: .15rem; }
+    }
   </style>
 </head>
 <body>
@@ -56,20 +93,43 @@
           <div class="result"><dt>LDL</dt><dd id="ldl">Not recorded</dd></div>
         </dl>
       </section>
+
+      <section class="card" aria-labelledby="share-heading">
+        <h2 id="share-heading">Share these results</h2>
+        <p>The QR code opens an encrypted share link containing your patient identity and matching observations.</p>
+        <button id="share" type="button">Create QR code</button>
+        <p id="share-status" role="status"></p>
+        <textarea id="share-link" aria-label="Share link" hidden readonly></textarea>
+        <div id="qr" aria-label="QR code for the encrypted share link"></div>
+      </section>
+
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
     <p id="error" role="alert" hidden></p>
   </main>
+
   <script>
     var params = new URLSearchParams(location.search);
-    var returnedFromSignIn = params.has("code") || params.has("error") || params.has("state");
+    var returnedFromSignIn =
+      params.has("code") || params.has("error") || params.has("state");
+    var patientRecord = null;
+    var observationRecords = [];
 
     FHIR.oauth2.ready()
       .then(loadPatientRecord)
       .catch(function () {
-        if (returnedFromSignIn) showError("We could not load your patient record. Please try signing in again.");
+        if (returnedFromSignIn) {
+          showError("We could not load your patient record. Please try signing in again.");
+        }
       });
+
+    document.getElementById("share").addEventListener("click", function () {
+      createHealthLink().catch(function () {
+        document.getElementById("share-status").textContent =
+          "We could not create the share link. Please try again.";
+      });
+    });
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
       event.preventDefault();
@@ -77,9 +137,10 @@
       location.href = "./";
     });
 
-    // This reads the authorized Patient and shows the name, gender, birth date, and age before requesting results.
+    // This reads the authorized Patient and shows identity before requesting results.
     function loadPatientRecord(client) {
       return client.patient.read().then(function (patient) {
+        patientRecord = patient;
         showPatient(patient);
         document.getElementById("signed-out").hidden = true;
         document.getElementById("record").hidden = false;
@@ -92,7 +153,7 @@
       });
     }
 
-    // This requests only the signed-in patient's matching height, blood pressure, HDL, and LDL Observations.
+    // This requests matching Observations for the signed-in patient only.
     function loadObservations(client, patientId) {
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) +
@@ -103,7 +164,14 @@
           return entry.resource;
         }).filter(Boolean);
 
+        observationRecords = items.filter(function (item) {
+          return codes.some(function (code) {
+            return hasCode(item.code, code);
+          });
+        });
+
         if (!items.length) {
+          document.getElementById("results-list").hidden = true;
           setStatus("The sandbox patient has no matching observations.");
           return;
         }
@@ -116,14 +184,22 @@
       });
     }
 
-    // This reads Observation codes, blood pressure components, valueQuantity, and dates to fill the four result rows.
+    // This reads Observation codes, components, quantities, and dates to fill the result rows.
     function showResults(items) {
-      var height = newest(items.filter(function (item) { return hasCode(item.code, "8302-2"); }));
-      var panel = newest(items.filter(function (item) { return hasCode(item.code, "85354-9"); }));
+      var height = newest(items.filter(function (item) {
+        return hasCode(item.code, "8302-2");
+      }));
+      var panel = newest(items.filter(function (item) {
+        return hasCode(item.code, "85354-9");
+      }));
       var systolic = pressureValue(panel, items, "8480-6");
       var diastolic = pressureValue(panel, items, "8462-4");
-      var hdl = newest(items.filter(function (item) { return hasCode(item.code, "2085-9"); }));
-      var ldl = newest(items.filter(function (item) { return hasCode(item.code, "13457-7"); }));
+      var hdl = newest(items.filter(function (item) {
+        return hasCode(item.code, "2085-9");
+      }));
+      var ldl = newest(items.filter(function (item) {
+        return hasCode(item.code, "13457-7");
+      }));
 
       setQuantity("height", height && height.valueQuantity, height);
       setPressure(systolic, diastolic, panel);
@@ -138,51 +214,73 @@
       })[0] || null;
     }
 
-    // This reads effectiveDateTime or issued for selecting and displaying the result date.
+    // This reads effectiveDateTime or issued for selecting and displaying a result date.
     function dateOf(item) {
       return item && (item.effectiveDateTime || item.issued) || "";
     }
 
-    // This checks whether an Observation code or component code has the requested LOINC code.
+    // This checks whether a code or component has the requested LOINC code.
     function hasCode(codeable, code) {
       return !!(codeable && Array.isArray(codeable.coding) &&
-        codeable.coding.some(function (coding) { return coding.code === code; }));
+        codeable.coding.some(function (coding) {
+          return coding.code === code;
+        }));
     }
 
-    // This reads a blood pressure panel component, or falls back to a separate systolic or diastolic Observation.
+    // This reads a panel component or falls back to a separate blood pressure Observation.
     function pressureValue(panel, items, code) {
       var component = panel && Array.isArray(panel.component) &&
-        panel.component.filter(function (part) { return hasCode(part.code, code); })[0];
-      if (component) return { quantity: component.valueQuantity, date: dateOf(panel) };
-      var separate = newest(items.filter(function (item) { return hasCode(item.code, code); }));
-      return separate ? { quantity: separate.valueQuantity, date: dateOf(separate) } : null;
+        panel.component.filter(function (part) {
+          return hasCode(part.code, code);
+        })[0];
+
+      if (component) {
+        return { quantity: component.valueQuantity, date: dateOf(panel) };
+      }
+
+      var separate = newest(items.filter(function (item) {
+        return hasCode(item.code, code);
+      }));
+
+      return separate
+        ? { quantity: separate.valueQuantity, date: dateOf(separate) }
+        : null;
     }
 
-    // This reads valueQuantity.value and unit and shows Not recorded when the quantity is missing.
+    // This reads valueQuantity.value and unit, showing Not recorded if no value exists.
     function setQuantity(id, quantity, observation) {
       var node = document.getElementById(id);
       node.textContent = quantityText(quantity);
       addDate(node, dateOf(observation));
     }
 
-    // This reads systolic and diastolic quantities and displays both values, units, and the result date.
+    // This reads systolic and diastolic quantities and displays them with units and date.
     function setPressure(systolic, diastolic, panel) {
       var left = quantityText(systolic && systolic.quantity);
       var right = quantityText(diastolic && diastolic.quantity);
       var node = document.getElementById("pressure");
+
       node.textContent = left !== "Not recorded" && right !== "Not recorded"
-        ? left + " / " + right : "Not recorded";
-      addDate(node, dateOf(panel) || (systolic && systolic.date) || (diastolic && diastolic.date));
+        ? left + " / " + right
+        : "Not recorded";
+
+      addDate(
+        node,
+        dateOf(panel) ||
+          (systolic && systolic.date) ||
+          (diastolic && diastolic.date)
+      );
     }
 
-    // This formats a FHIR valueQuantity number and unit for the patient to read.
+    // This formats a FHIR quantity number and its unit for the patient.
     function quantityText(quantity) {
       if (!quantity || quantity.value == null) return "Not recorded";
       return String(quantity.value) +
-        (quantity.unit ? " " + quantity.unit : quantity.code ? " " + quantity.code : "");
+        (quantity.unit ? " " + quantity.unit :
+          quantity.code ? " " + quantity.code : "");
     }
 
-    // This adds the Observation date as visible text below its value when a date is available.
+    // This adds the Observation date as visible text when a date exists.
     function addDate(node, date) {
       if (!date) return;
       var label = document.createElement("span");
@@ -191,36 +289,152 @@
       node.appendChild(label);
     }
 
-    // This reads the Patient name list defensively, plus gender and birthDate, and shows the identity fields.
+    // This reads Patient.name, gender, and birthDate and displays the labeled identity fields.
     function showPatient(patient) {
       document.getElementById("patient-name").textContent = formatName(patient);
-      document.getElementById("patient-gender").textContent = patient.gender || "Not recorded";
-      document.getElementById("patient-birth-date").textContent = patient.birthDate || "Not recorded";
-      document.getElementById("patient-age").textContent = formatAge(patient.birthDate);
+      document.getElementById("patient-gender").textContent =
+        patient.gender || "Not recorded";
+      document.getElementById("patient-birth-date").textContent =
+        patient.birthDate || "Not recorded";
+      document.getElementById("patient-age").textContent =
+        formatAge(patient.birthDate);
     }
 
-    // This safely reads Patient.name entries even when given or family names are absent.
+    // This safely reads the Patient name list even when given or family names are absent.
     function formatName(patient) {
       var names = Array.isArray(patient && patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names[0];
+      var name = names.filter(function (item) {
+        return item && item.use === "official";
+      })[0] || names[0];
+
       if (!name) return "Not recorded";
       if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.filter(Boolean).join(" ") : "";
+
+      var given = Array.isArray(name.given)
+        ? name.given.filter(Boolean).join(" ")
+        : "";
+
       return (given + " " + (name.family || "")).trim() || "Not recorded";
     }
 
-    // This reads Patient.birthDate and calculates the patient's age for the identity section.
+    // This reads Patient.birthDate and calculates age for the identity section.
     function formatAge(birthDate) {
       if (!birthDate) return "Not recorded";
+
       var parts = birthDate.split("-");
       var year = Number(parts[0]);
       if (!year) return "Not recorded";
+
       var month = Number(parts[1] || 1) - 1;
       var day = Number(parts[2] || 1);
       var now = new Date();
       var age = now.getFullYear() - year;
-      if (now.getMonth() < month || (now.getMonth() === month && now.getDate() < day)) age -= 1;
+
+      if (now.getMonth() < month ||
+          (now.getMonth() === month && now.getDate() < day)) {
+        age -= 1;
+      }
+
       return age + " years";
+    }
+
+    // This encrypts the Patient and matching Observations, hosts the encrypted file, and shows its QR code.
+    async function createHealthLink() {
+      if (!patientRecord) throw new Error("Patient record is not ready.");
+
+      var status = document.getElementById("share-status");
+      status.textContent = "Encrypting your patient record…";
+
+      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      var bundle = {
+        resourceType: "Bundle",
+        type: "collection",
+        timestamp: new Date().toISOString(),
+        entry: [patientRecord].concat(observationRecords).map(function (resource) {
+          return {
+            fullUrl: "urn:uuid:" + (resource.id || crypto.randomUUID()),
+            resource: resource
+          };
+        })
+      };
+
+      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      var key = base64url(keyBytes);
+      var token = await new jose.CompactEncrypt(
+        new TextEncoder().encode(JSON.stringify(bundle))
+      )
+        .setProtectedHeader({
+          alg: "dir",
+          enc: "A256GCM",
+          cty: "application/fhir+json"
+        })
+        .encrypt(keyBytes);
+
+      status.textContent = "Creating encrypted share link…";
+      var created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!created.ok) throw new Error("Share link service error.");
+
+      var shl = await created.json();
+      var uploaded = await fetch(
+        "https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/fhir+json",
+            authorization: "Bearer " + shl.managementToken
+          },
+          body: token
+        }
+      );
+      if (!uploaded.ok) throw new Error("Share upload error.");
+
+      var payload = {
+        url: "https://api.vaxx.link/api/shl/" + shl.id,
+        key: key,
+        label: "Patient results"
+      };
+      var viewer = "https://viewer.tcpdev.org/shlink.html#shlink:/" +
+        base64url(JSON.stringify(payload));
+
+      var box = document.getElementById("share-link");
+      box.hidden = false;
+      box.value = viewer;
+      drawQr(viewer);
+      status.textContent =
+        "Scan the QR code or copy the link to view the encrypted share.";
+    }
+
+    // This converts text to URL-safe base64 for the encrypted share link.
+    function base64url(value) {
+      var bytes = typeof value === "string"
+        ? new TextEncoder().encode(value)
+        : value;
+      var binary = "";
+
+      bytes.forEach(function (byte) {
+        binary += String.fromCharCode(byte);
+      });
+
+      return btoa(binary)
+        .replace(/=+$/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    }
+
+    // This displays a QR code containing the encrypted share link for the patient to scan.
+    function drawQr(text) {
+      var holder = document.getElementById("qr");
+      holder.textContent = "";
+      new QRCode(holder, {
+        text: text,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
     }
 
     // This updates the Recent results message for loading, empty, and failed searches.
