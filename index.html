@@ -1,718 +1,81 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cardiometabolic Visit Prep | SMART Patient App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #182536;
-      --muted: #526477;
-      --blue: #145da0;
-      --teal: #087e78;
-      --purple: #6941a5;
-      --orange: #ad5200;
-      --border: #d7e1eb;
-      --surface: #fff;
-      --page: #f2f6fb;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      color: var(--ink);
-      background: var(--page);
-      font-size: 1rem;
-      line-height: 1.55;
-    }
-    main { width: min(100% - 2rem, 68rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
-    h1, h2 { line-height: 1.25; }
-    h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); }
-    h2 { margin: 0 0 1rem; font-size: 1.3rem; }
-    p { max-width: 68ch; }
-    a { color: #064f8c; }
-    button, textarea { font: inherit; }
-    button { cursor: pointer; }
-    button:disabled { cursor: not-allowed; opacity: .65; }
-    .hero {
-      padding: 1.5rem;
-      border-radius: 1rem;
-      color: #fff;
-      background: linear-gradient(120deg, #144b7a, #087e78);
-      box-shadow: 0 .5rem 1.5rem #193d5b1c;
-    }
-    .hero p { margin-bottom: 0; }
-    .eyebrow { margin: 0 0 .4rem; font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-    .layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
-    .card {
-      min-width: 0;
-      padding: 1.15rem;
-      border: 1px solid var(--border);
-      border-radius: .9rem;
-      background: var(--surface);
-      box-shadow: 0 .25rem 1rem #193d5b0b;
-    }
-    .patient-card, .results-card, .share-card { grid-column: span 12; }
-    .chart-card { grid-column: span 8; }
-    .history-card { grid-column: span 4; }
-    .identity { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .9rem 1.25rem; margin: 0; }
-    dt { font-size: .9rem; font-weight: 700; }
-    dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
-    .result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
-    .metric-button {
-      display: block;
-      width: 100%;
-      min-height: 8rem;
-      padding: 1rem;
-      border: 2px solid transparent;
-      border-radius: .75rem;
-      color: var(--ink);
-      text-align: left;
-      background: #edf4fb;
-    }
-    .metric-button:hover, .metric-button:focus-visible { border-color: var(--blue); outline: 3px solid #145da033; outline-offset: 2px; }
-    .metric-button[aria-pressed="true"] { border-color: var(--blue); background: #e2f0ff; }
-    .metric-button[data-metric="bloodPressure"] { background: #eaf8f5; }
-    .metric-button[data-metric="bloodPressure"][aria-pressed="true"] { border-color: var(--teal); }
-    .metric-button[data-metric="hdl"] { background: #f2edfb; }
-    .metric-button[data-metric="hdl"][aria-pressed="true"] { border-color: var(--purple); }
-    .metric-button[data-metric="ldl"] { background: #fff3e8; }
-    .metric-button[data-metric="ldl"][aria-pressed="true"] { border-color: var(--orange); }
-    .metric-value { display: block; margin-top: .45rem; font-size: 1.2rem; font-weight: 750; overflow-wrap: anywhere; }
-    .metric-date { display: block; margin-top: .3rem; color: var(--muted); font-size: .82rem; }
-    .chart-wrap { min-height: 14rem; padding: .5rem; border: 1px solid var(--border); border-radius: .7rem; background: #fbfdff; }
-    #trend-chart { display: block; width: 100%; height: auto; min-height: 13rem; }
-    .chart-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: .5rem 0 0; padding: 0; list-style: none; }
-    .chart-legend li { display: flex; align-items: center; gap: .4rem; }
-    .legend-swatch { width: .9rem; height: .9rem; border-radius: 50%; background: var(--blue); }
-    .legend-swatch.secondary { background: #b64d00; }
-    .muted { color: var(--muted); }
-    .history-scroll { max-height: 22rem; overflow: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-    th, td { padding: .55rem .35rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-    th { font-size: .84rem; }
-    .share-note { padding: .75rem 1rem; border-left: .25rem solid #ad5200; border-radius: .25rem; background: #fff6ed; }
-    .share-choice { display: block; margin: 1rem 0; }
-    textarea { display: block; width: 100%; min-height: 5rem; margin-top: .75rem; }
-    #qr { margin-top: .75rem; }
-    #error { padding: .85rem 1rem; border-left: .25rem solid #9b2c24; border-radius: .25rem; background: #fff; }
-    [hidden] { display: none !important; }
-    @media (max-width: 52rem) {
-      .chart-card, .history-card { grid-column: span 12; }
-      .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 30rem) {
-      main { width: min(100% - 1rem, 68rem); padding-top: .75rem; }
-      .hero, .card { padding: 1rem; }
-      .result-grid { grid-template-columns: 1fr; }
-      .metric-button { min-height: auto; }
-    }
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareBridge | Medication Review</title>
+<script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#142d40;background:#f2f6f7}*{box-sizing:border-box}body{margin:0}header{background:#123d48;color:white;padding:26px max(5vw,20px)}header p{color:#c7e3e0;max-width:800px}main{max-width:1250px;margin:auto;padding:24px}h1{font-size:2.2rem;margin:.4rem 0}h2{font-size:1.15rem}p{line-height:1.55}.eyebrow{font-size:.75rem;letter-spacing:.15em;font-weight:700;text-transform:uppercase;color:#9de1d0}.badge{border-radius:25px;background:#d8f2e9;color:#135d4c;padding:5px 10px;font-size:.75rem;font-weight:700}.card{background:white;border:1px solid #dce8e8;border-radius:14px;padding:22px;box-shadow:0 5px 20px #204a4a0c}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}.wide{grid-column:span 3}.notice{border-left:4px solid #d4973b;background:#fff9ed;padding:12px 16px;margin:16px 0;border-radius:4px}.button{display:inline-block;border:0;background:#126b63;color:white;padding:11px 17px;border-radius:8px;text-decoration:none;font-weight:700;cursor:pointer}.secondary{background:#e6f2ef;color:#155e55}.muted{color:#556e76;font-size:.91rem}.identity{display:flex;gap:32px;flex-wrap:wrap}.identity div{min-width:120px}dt{font-size:.75rem;color:#60777e;text-transform:uppercase}dd{margin:5px 0;font-weight:700}.item{border-top:1px solid #e5eeee;padding:12px 0}.item strong{display:block}.item p{margin:5px 0;font-size:.9rem}.count{float:right;background:#e8f3f1;border-radius:15px;padding:3px 9px;color:#21675c;font-size:.8rem}.checklist label{display:block;padding:8px 0}.status{font-size:.91rem;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap}details{margin-top:12px}code{overflow-wrap:anywhere}.failure{color:#9a3425}@media(max-width:800px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}h1{font-size:1.7rem}}
+</style>
 </head>
 <body>
-  <main>
-    <header class="hero">
-      <p class="eyebrow">Patient visit preparation</p>
-      <h1>Cardiometabolic Visit Prep</h1>
-      <p>Review selected blood pressure and cholesterol results before a routine visit, then choose whether to share them with your care team.</p>
-    </header>
-
-    <section id="signed-out" class="card" aria-labelledby="signed-out-heading">
-      <h2 id="signed-out-heading">Sign in to view your record</h2>
-      <p>Sign in as the sandbox patient to see your identity and recent results.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
-
-    <section id="record" hidden aria-label="Patient record">
-      <div class="layout">
-        <section class="card patient-card" aria-labelledby="patient-heading">
-          <h2 id="patient-heading">Patient details</h2>
-          <dl class="identity">
-            <div><dt>Name</dt><dd id="patient-name">Loading…</dd></div>
-            <div><dt>Gender</dt><dd id="patient-gender">Loading…</dd></div>
-            <div><dt>Birth date</dt><dd id="patient-birth-date">Loading…</dd></div>
-            <div><dt>Age</dt><dd id="patient-age">Loading…</dd></div>
-          </dl>
-          <p>Use this page to organize recorded measurements for discussion with your nurse or clinician. It does not interpret results or make a diagnosis.</p>
-        </section>
-
-        <section class="card results-card" aria-labelledby="results-heading">
-          <h2 id="results-heading">Recent cardiometabolic results</h2>
-          <p id="results-status" class="muted" role="status">Loading recent results…</p>
-          <div id="result-cards" class="result-grid" hidden>
-            <button class="metric-button" data-metric="height" type="button" aria-pressed="true">
-              <span><strong>Height</strong></span>
-              <span id="height-value" class="metric-value">Not recorded</span>
-              <span id="height-date" class="metric-date"></span>
-            </button>
-            <button class="metric-button" data-metric="bloodPressure" type="button" aria-pressed="false">
-              <span><strong>Blood pressure</strong></span>
-              <span id="blood-pressure-value" class="metric-value">Not recorded</span>
-              <span id="blood-pressure-date" class="metric-date"></span>
-            </button>
-            <button class="metric-button" data-metric="hdl" type="button" aria-pressed="false">
-              <span><strong>HDL</strong></span>
-              <span id="hdl-value" class="metric-value">Not recorded</span>
-              <span id="hdl-date" class="metric-date"></span>
-            </button>
-            <button class="metric-button" data-metric="ldl" type="button" aria-pressed="false">
-              <span><strong>LDL</strong></span>
-              <span id="ldl-value" class="metric-value">Not recorded</span>
-              <span id="ldl-date" class="metric-date"></span>
-            </button>
-          </div>
-          <p class="muted">Select a result card to view its history.</p>
-        </section>
-
-        <section class="card chart-card" aria-labelledby="trend-heading">
-          <h2 id="trend-heading">Result history: <span id="active-metric-label">Height</span></h2>
-          <p id="chart-status" class="muted">Select a result to see dated values.</p>
-          <div class="chart-wrap">
-            <svg id="trend-chart" viewBox="0 0 680 260" role="img" aria-label="Result history chart"></svg>
-          </div>
-          <ul id="chart-legend" class="chart-legend" aria-label="Chart legend" hidden>
-            <li><span class="legend-swatch"></span><span id="legend-primary">Value</span></li>
-            <li id="legend-secondary-item" hidden><span class="legend-swatch secondary"></span><span>Diastolic</span></li>
-          </ul>
-          <p class="muted">These are recorded values over time for appointment preparation. The chart does not assess cardiovascular risk, interpret results, or provide a diagnosis.</p>
-        </section>
-
-        <section class="card history-card" aria-labelledby="history-heading">
-          <h2 id="history-heading">Dated values</h2>
-          <p id="history-status" class="muted">Select a result card to see its dated values.</p>
-          <div class="history-scroll">
-            <table id="history-table" hidden>
-              <thead><tr><th scope="col">Date</th><th scope="col">Result</th></tr></thead>
-              <tbody id="history-body"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="card share-card" aria-labelledby="share-heading">
-          <h2 id="share-heading">Prepare a visit handoff</h2>
-          <p>If you choose, create an encrypted link containing your Patient record and matching Observation resources to show your care team during a visit.</p>
-          <p class="share-note">The encrypted file is uploaded to a public demo share service. Anyone with the complete link may be able to open it. Use synthetic sandbox data for testing and demonstrations.</p>
-          <label class="share-choice">
-            <input id="share-confirm" type="checkbox">
-            I choose to create a share link for this Patient and matching results.
-          </label>
-          <button id="share" type="button" disabled>Create QR code</button>
-          <p id="share-status" role="status"></p>
-          <textarea id="share-link" aria-label="Share link" hidden readonly></textarea>
-          <div id="qr" aria-label="QR code for the encrypted share link"></div>
-        </section>
-      </div>
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
-
-    <p id="error" role="alert" hidden></p>
-  </main>
-
-  <script>
-    var params = new URLSearchParams(location.search);
-    var returnedFromSignIn = params.has("code") || params.has("error") || params.has("state");
-    var patientRecord = null;
-    var observationRecords = [];
-    var resultHistory = { height: [], bloodPressure: [], hdl: [], ldl: [] };
-
-    FHIR.oauth2.ready()
-      .then(loadPatientRecord)
-      .catch(function () {
-        if (returnedFromSignIn) showError("We could not load your patient record. Please try signing in again.");
-      });
-
-    document.querySelectorAll(".metric-button").forEach(function (button) {
-      button.addEventListener("click", function () {
-        selectMetric(button.getAttribute("data-metric"));
-      });
-    });
-
-    document.getElementById("share-confirm").addEventListener("change", function (event) {
-      document.getElementById("share").disabled = !event.target.checked;
-    });
-
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink().catch(function () {
-        document.getElementById("share-status").textContent =
-          "We could not create the share link. Please try again.";
-      });
-    });
-
-    document.getElementById("sign-out").addEventListener("click", function (event) {
-      event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
-    });
-
-    // This reads the authorized Patient and displays name, gender, birth date, and age before requesting results.
-    function loadPatientRecord(client) {
-      return client.patient.read().then(function (patient) {
-        patientRecord = patient;
-        showPatient(patient);
-        document.getElementById("signed-out").hidden = true;
-        document.getElementById("record").hidden = false;
-        loadObservations(client, client.patient.id);
-      }).catch(function () {
-        document.getElementById("signed-out").hidden = true;
-        document.getElementById("record").hidden = false;
-        showError("We could not load your patient identity. Please try signing in again.");
-        setResultsStatus("Recent results could not be loaded.");
-      });
-    }
-
-    // This requests the specified Observation codes for the authorized patient's ID and fills result cards and history.
-    function loadObservations(client, patientId) {
-      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
-      var query = "Observation?patient=" + encodeURIComponent(patientId) +
-        "&code=" + encodeURIComponent(codes.join(",")) + "&_count=100";
-
-      client.request(query).then(function (bundle) {
-        observationRecords = ((bundle && bundle.entry) || [])
-          .map(function (entry) { return entry.resource; })
-          .filter(Boolean);
-
-        if (!observationRecords.length) {
-          renderEmptyResults();
-          return;
-        }
-
-        buildHistory(observationRecords);
-        renderResultCards();
-        document.getElementById("result-cards").hidden = false;
-        setResultsStatus("");
-        selectMetric("height");
-      }).catch(function () {
-        document.getElementById("result-cards").hidden = false;
-        setResultsStatus("Recent results could not be loaded. Your patient identity is still shown.");
-        renderResultCards();
-        selectMetric("height");
-      });
-    }
-
-    // This reads Observation codes, component quantities, and effective dates to build each measurement history.
-    function buildHistory(items) {
-      resultHistory = { height: [], bloodPressure: [], hdl: [], ldl: [] };
-
-      items.forEach(function (item) {
-        if (hasCode(item.code, "8302-2")) addQuantityRecord(resultHistory.height, item.valueQuantity, item);
-        if (hasCode(item.code, "2085-9")) addQuantityRecord(resultHistory.hdl, item.valueQuantity, item);
-        if (hasCode(item.code, "13457-7")) addQuantityRecord(resultHistory.ldl, item.valueQuantity, item);
-
-        if (hasCode(item.code, "85354-9")) {
-          addPressureRecord(
-            resultHistory.bloodPressure,
-            findComponent(item, "8480-6"),
-            findComponent(item, "8462-4"),
-            item
-          );
-        }
-      });
-
-      var systolicItems = items.filter(function (item) { return hasCode(item.code, "8480-6"); });
-      var diastolicItems = items.filter(function (item) { return hasCode(item.code, "8462-4"); });
-
-      systolicItems.forEach(function (systolic) {
-        var date = observationDate(systolic);
-        var diastolic = closestObservation(diastolicItems, date);
-        var alreadyInPanel = resultHistory.bloodPressure.some(function (record) {
-          return record.date === date;
-        });
-        if (!alreadyInPanel) {
-          addPressureRecord(
-            resultHistory.bloodPressure,
-            systolic.valueQuantity,
-            diastolic && diastolic.valueQuantity,
-            systolic,
-            diastolic
-          );
-        }
-      });
-
-      Object.keys(resultHistory).forEach(function (key) {
-        resultHistory[key].sort(function (a, b) { return a.date.localeCompare(b.date); });
-      });
-    }
-
-    // This reads a valueQuantity number and unit and adds its Observation date to a result history.
-    function addQuantityRecord(list, quantity, observation) {
-      if (!quantity || quantity.value == null) return;
-      list.push({
-        date: observationDate(observation),
-        value: Number(quantity.value),
-        display: quantityText(quantity)
-      });
-    }
-
-    // This reads blood pressure component quantities and stores systolic and diastolic values by date.
-    function addPressureRecord(list, systolic, diastolic, primary, secondary) {
-      var sys = systolic && systolic.valueQuantity ? systolic.valueQuantity : systolic;
-      var dia = diastolic && diastolic.valueQuantity ? diastolic.valueQuantity : diastolic;
-      if (!sys || sys.value == null) return;
-      list.push({
-        date: observationDate(primary) || observationDate(secondary),
-        systolic: Number(sys.value),
-        diastolic: dia && dia.value != null ? Number(dia.value) : null,
-        display: quantityText(sys) + " / " + quantityText(dia)
-      });
-    }
-
-    // This finds systolic or diastolic values inside a blood pressure panel component list.
-    function findComponent(panel, code) {
-      var parts = Array.isArray(panel.component) ? panel.component : [];
-      return parts.filter(function (part) { return hasCode(part.code, code); })[0] || null;
-    }
-
-    // This pairs separate blood pressure Observations with matching dates when available.
-    function closestObservation(items, date) {
-      if (!items.length) return null;
-      return items.filter(function (item) { return observationDate(item) === date; })[0] || items[items.length - 1];
-    }
-
-    // This reads effectiveDateTime or issued for ordering and displaying an Observation date.
-    function observationDate(item) {
-      return item && (item.effectiveDateTime || item.issued) || "";
-    }
-
-    // This checks the coding array on an Observation or component for a requested LOINC code.
-    function hasCode(codeable, code) {
-      return !!(codeable && Array.isArray(codeable.coding) &&
-        codeable.coding.some(function (coding) { return coding.code === code; }));
-    }
-
-    // This formats FHIR valueQuantity.value and its unit, or returns Not recorded.
-    function quantityText(quantity) {
-      if (!quantity || quantity.value == null) return "Not recorded";
-      return String(quantity.value) +
-        (quantity.unit ? " " + quantity.unit : quantity.code ? " " + quantity.code : "");
-    }
-
-    // This shows latest Observation values and dates in the four result cards.
-    function renderResultCards() {
-      setCard("height", latest(resultHistory.height));
-      setCard("blood-pressure", latest(resultHistory.bloodPressure));
-      setCard("hdl", latest(resultHistory.hdl));
-      setCard("ldl", latest(resultHistory.ldl));
-    }
-
-    // This finds the latest dated record so each card shows its newest result.
-    function latest(records) {
-      return records.length ? records[records.length - 1] : null;
-    }
-
-    // This writes a value and date into a card, showing Not recorded when its quantity is missing.
-    function setCard(prefix, record) {
-      document.getElementById(prefix + "-value").textContent =
-        record ? record.display : "Not recorded";
-      document.getElementById(prefix + "-date").textContent =
-        record && record.date ? "Result date: " + record.date : "";
-    }
-
-    // This shows the empty state and leaves all four cards available when no matching Observations exist.
-    function renderEmptyResults() {
-      document.getElementById("result-cards").hidden = false;
-      setResultsStatus("The sandbox patient has no matching observations.");
-      renderResultCards();
-      selectMetric("height");
-    }
-
-    // This changes the chart and dated table when the patient selects a result card.
-    function selectMetric(metric) {
-      var labels = {
-        height: "Height",
-        bloodPressure: "Blood pressure",
-        hdl: "HDL",
-        ldl: "LDL"
-      };
-      document.querySelectorAll(".metric-button").forEach(function (button) {
-        button.setAttribute("aria-pressed",
-          button.getAttribute("data-metric") === metric ? "true" : "false");
-      });
-      document.getElementById("active-metric-label").textContent = labels[metric];
-      document.getElementById("legend-primary").textContent =
-        metric === "bloodPressure" ? "Systolic" : labels[metric];
-      document.getElementById("legend-secondary-item").hidden = metric !== "bloodPressure";
-      renderChart(metric);
-      renderHistoryTable(metric);
-    }
-
-    // This reads stored dated values and draws the selected measurement as an accessible SVG chart.
-    function renderChart(metric) {
-      var svg = document.getElementById("trend-chart");
-      var records = resultHistory[metric] || [];
-      svg.textContent = "";
-      svg.setAttribute("aria-label", metric + " result history chart");
-
-      if (!records.length) {
-        document.getElementById("chart-status").textContent = "No dated values are available for this result.";
-        document.getElementById("chart-legend").hidden = true;
-        return;
-      }
-
-      document.getElementById("chart-status").textContent =
-        records.length + (records.length === 1 ? " dated result shown." : " dated results shown.");
-      document.getElementById("chart-legend").hidden = false;
-
-      var values = [];
-      records.forEach(function (record) {
-        values.push(record.value != null ? record.value : record.systolic);
-        if (record.diastolic != null) values.push(record.diastolic);
-      });
-
-      var min = Math.min.apply(null, values);
-      var max = Math.max.apply(null, values);
-      if (min === max) { min -= 1; max += 1; }
-      var padding = (max - min) * .15;
-      min -= padding;
-      max += padding;
-
-      var left = 54, right = 650, top = 25, bottom = 205;
-      var xStep = records.length > 1 ? (right - left) / (records.length - 1) : 0;
-      addSvgText(svg, 8, top + 5, formatNumber(max));
-      addSvgText(svg, 8, bottom, formatNumber(min));
-      addSvgLine(svg, left, bottom, right, bottom, "#aab8c6", 1);
-      addSvgLine(svg, left, top, left, bottom, "#aab8c6", 1);
-
-      var primaryPoints = [];
-      var secondaryPoints = [];
-      records.forEach(function (record, index) {
-        var x = records.length === 1 ? (left + right) / 2 : left + xStep * index;
-        var primary = record.value != null ? record.value : record.systolic;
-        var yPrimary = bottom - ((primary - min) / (max - min)) * (bottom - top);
-        primaryPoints.push(x + "," + yPrimary);
-
-        if (record.diastolic != null) {
-          var ySecondary = bottom - ((record.diastolic - min) / (max - min)) * (bottom - top);
-          secondaryPoints.push(x + "," + ySecondary);
-          addSvgCircle(svg, x, ySecondary, "#b64d00");
-        }
-        addSvgCircle(svg, x, yPrimary, "#145da0");
-
-        if (index === 0 || index === records.length - 1 || records.length <= 4) {
-          addSvgText(svg, x, 232, shortDate(record.date), "middle");
-        }
-      });
-
-      if (primaryPoints.length > 1) addSvgPolyline(svg, primaryPoints.join(" "), "#145da0");
-      if (secondaryPoints.length > 1) addSvgPolyline(svg, secondaryPoints.join(" "), "#b64d00");
-    }
-
-    // This draws an SVG axis line for the measurement chart.
-    function addSvgLine(svg, x1, y1, x2, y2, color, width) {
-      var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", x1); line.setAttribute("y1", y1);
-      line.setAttribute("x2", x2); line.setAttribute("y2", y2);
-      line.setAttribute("stroke", color); line.setAttribute("stroke-width", width);
-      svg.appendChild(line);
-    }
-
-    // This draws a colored SVG line through dated measurement values.
-    function addSvgPolyline(svg, points, color) {
-      var line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-      line.setAttribute("points", points);
-      line.setAttribute("fill", "none");
-      line.setAttribute("stroke", color);
-      line.setAttribute("stroke-width", "3");
-      line.setAttribute("stroke-linejoin", "round");
-      line.setAttribute("stroke-linecap", "round");
-      svg.appendChild(line);
-    }
-
-    // This marks a plotted Observation quantity with a visible colored SVG circle.
-    function addSvgCircle(svg, x, y, color) {
-      var circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      circle.setAttribute("cx", x); circle.setAttribute("cy", y);
-      circle.setAttribute("r", "5"); circle.setAttribute("fill", color);
-      circle.setAttribute("stroke", "#fff"); circle.setAttribute("stroke-width", "2");
-      svg.appendChild(circle);
-    }
-
-    // This adds readable number or date labels to the SVG chart.
-    function addSvgText(svg, x, y, text, anchor) {
-      var node = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      node.setAttribute("x", x); node.setAttribute("y", y);
-      node.setAttribute("fill", "#34485b"); node.setAttribute("font-size", "12");
-      if (anchor) node.setAttribute("text-anchor", anchor);
-      node.textContent = text;
-      svg.appendChild(node);
-    }
-
-    // This formats chart axis numbers without unnecessary decimal places.
-    function formatNumber(value) {
-      return Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 });
-    }
-
-    // This shortens chart dates while the table keeps the full Observation date.
-    function shortDate(date) {
-      if (!date) return "Date n/a";
-      return date.length >= 10 ? date.slice(5, 10) : date;
-    }
-
-    // This renders the selected Observation history as a dated text table beside its chart.
-    function renderHistoryTable(metric) {
-      var records = resultHistory[metric] || [];
-      var table = document.getElementById("history-table");
-      var body = document.getElementById("history-body");
-      body.textContent = "";
-
-      if (!records.length) {
-        table.hidden = true;
-        document.getElementById("history-status").textContent =
-          "No dated values are available for this result.";
-        return;
-      }
-
-      records.slice().reverse().forEach(function (record) {
-        var row = document.createElement("tr");
-        var dateCell = document.createElement("td");
-        var valueCell = document.createElement("td");
-        dateCell.textContent = record.date || "Date not recorded";
-        valueCell.textContent = record.display;
-        row.appendChild(dateCell);
-        row.appendChild(valueCell);
-        body.appendChild(row);
-      });
-
-      table.hidden = false;
-      document.getElementById("history-status").textContent =
-        "Newest result first. The table includes the values shown in the chart.";
-    }
-
-    // This reads Patient.name, gender, and birthDate and displays labeled identity details.
-    function showPatient(patient) {
-      document.getElementById("patient-name").textContent = formatName(patient);
-      document.getElementById("patient-gender").textContent = patient.gender || "Not recorded";
-      document.getElementById("patient-birth-date").textContent = patient.birthDate || "Not recorded";
-      document.getElementById("patient-age").textContent = formatAge(patient.birthDate);
-    }
-
-    // This safely reads the Patient name list when given or family names are absent.
-    function formatName(patient) {
-      var names = Array.isArray(patient && patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names[0];
-      if (!name) return "Not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.filter(Boolean).join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Not recorded";
-    }
-
-    // This reads Patient.birthDate and calculates age for the identity section.
-    function formatAge(birthDate) {
-      if (!birthDate) return "Not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      if (!year) return "Not recorded";
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var now = new Date();
-      var age = now.getFullYear() - year;
-      if (now.getMonth() < month || (now.getMonth() === month && now.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
-    // This encrypts the Patient and matching Observations, hosts the encrypted file, and displays a QR share link.
-    async function createHealthLink() {
-      if (!document.getElementById("share-confirm").checked) {
-        throw new Error("Please confirm before creating a share link.");
-      }
-      if (!patientRecord) throw new Error("Patient record is not ready.");
-
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting your patient record…";
-
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = {
-        resourceType: "Bundle",
-        type: "collection",
-        timestamp: new Date().toISOString(),
-        entry: [patientRecord].concat(observationRecords).map(function (resource) {
-          return { fullUrl: "urn:uuid:" + crypto.randomUUID(), resource: resource };
-        })
-      };
-
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(
-        new TextEncoder().encode(JSON.stringify(bundle))
-      ).setProtectedHeader({
-        alg: "dir", enc: "A256GCM", cty: "application/fhir+json"
-      }).encrypt(keyBytes);
-
-      status.textContent = "Creating encrypted share link…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Share link service error.");
-
-      var shl = await created.json();
-      var uploaded = await fetch(
-        "https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file",
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/fhir+json",
-            authorization: "Bearer " + shl.managementToken
-          },
-          body: token
-        }
-      );
-      if (!uploaded.ok) throw new Error("Share upload error.");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "Cardiometabolic visit results"
-      };
-      var viewer = "https://viewer.tcpdev.org/shlink.html#shlink:/" +
-        base64url(JSON.stringify(payload));
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      drawQr(viewer);
-      status.textContent = "Scan the QR code or copy the link to view the encrypted share.";
-    }
-
-    // This converts text to URL-safe base64 for the encrypted share link.
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    // This draws a QR code containing the encrypted share link for the patient to scan.
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    // This updates the Recent results message for loading, empty, and failed searches.
-    function setResultsStatus(message) {
-      var status = document.getElementById("results-status");
-      status.textContent = message;
-      status.hidden = !message;
-    }
-
-    // This shows a plain-language error while keeping any loaded Patient identity visible.
-    function showError(message) {
-      var error = document.getElementById("error");
-      error.textContent = message;
-      error.hidden = false;
-    }
-  </script>
-</body>
-</html>
+<header><div class="eyebrow">SMART on FHIR · Synthetic data demonstration</div><h1>CareBridge</h1><p>A medication review workspace for care teams preparing for a patient encounter.</p></header>
+<main>
+<div class="notice"><strong>Educational prototype.</strong> Synthetic sandbox data only. This app does not reconcile medications, check interactions, recommend treatment, or replace clinical judgment.</div>
+<section id="signed-out" class="card"><span class="badge">Patient-context launch</span><h2>Bring important record details together</h2><p>Review medication orders, allergy records, and conditions from one patient’s FHIR record before a conversation with the patient.</p><div class="actions"><a class="button" href="./launch.html">Launch sandbox</a><a class="button secondary" href="./health.html">Check site</a></div><p class="muted">Choose a synthetic patient in the SMART sandbox. A separate authorization step grants the requested access.</p></section>
+<div id="record" hidden>
+<section class="card"><span class="badge">Authorized patient context</span><h2>Patient overview</h2><dl class="identity"><div><dt>Name</dt><dd id="name">Loading…</dd></div><div><dt>Birth date</dt><dd id="birth">Loading…</dd></div><div><dt>Administrative gender</dt><dd id="gender">Loading…</dd></div></dl><p class="muted">The data shown is a point-in-time view from one sandbox. Confirm the patient's identity and information through your normal workflow.</p></section>
+<div class="grid">
+<section class="card"><span id="med-count" class="count">—</span><h2>Medication orders</h2><p class="muted">MedicationRequest records, not proof of what the patient is taking.</p><div id="meds" class="status" role="status">Loading…</div></section>
+<section class="card"><span id="allergy-count" class="count">—</span><h2>Allergy records</h2><p class="muted">Review reported substances and clinical status with the patient.</p><div id="allergies" class="status" role="status">Loading…</div></section>
+<section class="card"><span id="condition-count" class="count">—</span><h2>Conditions</h2><p class="muted">Recorded conditions provide context for the conversation.</p><div id="conditions" class="status" role="status">Loading…</div></section>
+<section class="card wide checklist"><h2>Prepare the review conversation</h2><p>Use these prompts with the patient and follow your organization’s reconciliation process.</p><label><input type="checkbox"> Ask what medicines the patient actually takes, including nonprescription products.</label><label><input type="checkbox"> Confirm allergies and reactions with the patient.</label><label><input type="checkbox"> Discuss discrepancies with the appropriate care team.</label><p class="muted">These checkboxes stay in this browser page only. They do not update the EHR or confirm that medication reconciliation is complete.</p></section>
+<section class="card wide"><h2>About this record</h2><p>Each section is retrieved independently, so a failed request does not mean the patient has no records. Missing results are not evidence that there are no allergies or medicines. Records may be incomplete, outdated, or limited by permissions.</p><details><summary>FHIR resources and workflow</summary><p>The app reads the authorized <code>Patient</code>, then searches <code>MedicationRequest</code>, <code>AllergyIntolerance</code>, and <code>Condition</code> using that patient’s ID. The searches follow server pagination up to 20 pages per section. SMART authorization happens before these requests.</p></details></section>
+</div><p><a href="./" id="signout">End app session</a> <span class="muted">(does not sign out of the sandbox)</span></p>
+</div><p id="error" role="alert" class="failure" hidden></p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const launchReturn = new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error');
+function text(value, fallback = 'Not recorded') { return typeof value === 'string' && value.trim() ? value : fallback; }
+function concept(value) { if (!value) return 'Not recorded'; return text(value.text || (value.coding || []).map(c => c.display || c.code).find(Boolean)); }
+function patientName(patient) { const names = patient.name || []; const name = names.find(n => n.use === 'official') || names[0]; return name ? text(name.text || [...(name.given || []), name.family || ''].join(' ').trim()) : 'Not recorded'; }
+function details(label, value) { const p = document.createElement('p'); p.textContent = label + ': ' + value; return p; }
+function displayEntries(id, countId, entries, render, truncated) {
+ const holder = $(id); holder.textContent = ''; $(countId).textContent = String(entries.length) + (truncated ? '+' : '');
+ if (!entries.length) { holder.textContent = 'No matching records returned. This does not establish that none exist.'; return; }
+ for (const resource of entries) { const item = document.createElement('div'); item.className = 'item'; render(item, resource); holder.appendChild(item); }
+ if (truncated) { const p = document.createElement('p'); p.textContent = 'Only the first 20 pages are shown; more records may exist.'; holder.appendChild(p); }
+}
+function heading(item, label) { const el = document.createElement('strong'); el.textContent = label; item.appendChild(el); }
+function renderMedication(item, r) {
+ let med = r.medicationCodeableConcept ? concept(r.medicationCodeableConcept) : (r.medicationReference ? text(r.medicationReference.display, 'Medication reference (details not loaded)') : 'Medication not recorded');
+ heading(item, med); item.appendChild(details('Order status', text(r.status)));
+ const dosage = (r.dosageInstruction || []).map(d => d.text).filter(Boolean).join('; '); item.appendChild(details('Directions', text(dosage, 'Not recorded in free text')));
+ item.appendChild(details('Ordered', text(r.authoredOn)));
+}
+function renderAllergy(item, r) { heading(item, concept(r.code)); item.appendChild(details('Clinical status', concept(r.clinicalStatus))); const reactions = (r.reaction || []).flatMap(x => (x.manifestation || []).map(concept)); item.appendChild(details('Reported reactions', reactions.length ? reactions.join(', ') : 'Not recorded')); }
+function renderCondition(item, r) { heading(item, concept(r.code)); item.appendChild(details('Clinical status', concept(r.clinicalStatus))); item.appendChild(details('Verification status', concept(r.verificationStatus))); }
+async function readPages(client, resourceType, patientId) {
+ let next = resourceType + '?patient=' + encodeURIComponent(patientId) + '&_count=100'; let entries = [], pages = 0;
+ while (next && pages < 20) {
+  const bundle = await client.request(next); if (!bundle || bundle.resourceType !== 'Bundle') throw new Error('Invalid FHIR response');
+  entries.push(...(bundle.entry || []).map(e => e.resource).filter(r => r && r.resourceType === resourceType));
+  const link = (bundle.link || []).find(l => l.relation === 'next'); next = link && link.url;
+  if (next && new URL(next, client.state.serverUrl).origin !== new URL(client.state.serverUrl).origin) throw new Error('Unexpected pagination origin');
+  pages++;
+ }
+ return {entries, truncated: !!next};
+}
+async function loadSection(client, type, patientId, target, count, render) {
+ try { const result = await readPages(client, type, patientId); displayEntries(target, count, result.entries, render, result.truncated); }
+ catch (_) { $(target).textContent = 'Could not load this section. This does not mean there are no records.'; $(target).classList.add('failure'); $(count).textContent = 'Unavailable'; }
+}
+async function loadPatient(client) {
+ try {
+  const patient = await client.patient.read(); const id = client.patient.id;
+  if (!id) throw new Error('No patient context');
+  $('name').textContent = patientName(patient); $('birth').textContent = text(patient.birthDate); $('gender').textContent = text(patient.gender);
+  $('signed-out').hidden = true; $('record').hidden = false;
+  await Promise.all([
+   loadSection(client, 'MedicationRequest', id, 'meds', 'med-count', renderMedication),
+   loadSection(client, 'AllergyIntolerance', id, 'allergies', 'allergy-count', renderAllergy),
+   loadSection(client, 'Condition', id, 'conditions', 'condition-count', renderCondition)
+  ]);
+ } catch (_) { $('error').textContent = 'Could not load the authorized patient. Please launch again and select a patient.'; $('error').hidden = false; }
+}
+FHIR.oauth2.ready().then(loadPatient).catch(function () { if (launchReturn) { $('error').textContent = 'SMART authorization could not be completed. Please try launching again.'; $('error').hidden = false; } });
+$('signout').addEventListener('click', function (event) { event.preventDefault(); sessionStorage.clear(); location.href = './'; });
+</script>
+</body></html>
