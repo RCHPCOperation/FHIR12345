@@ -4,8 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CareBridge | Medication Review</title>
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
-:root{font-family:Inter,system-ui,sans-serif;color:#142d40;background:#f2f6f7}*{box-sizing:border-box}body{margin:0}header{background:#123d48;color:white;padding:26px max(5vw,20px)}header p{color:#c7e3e0;max-width:800px}main{max-width:1250px;margin:auto;padding:24px}h1{font-size:2.2rem;margin:.4rem 0}h2{font-size:1.15rem}p{line-height:1.55}.eyebrow{font-size:.75rem;letter-spacing:.15em;font-weight:700;text-transform:uppercase;color:#9de1d0}.badge{border-radius:25px;background:#d8f2e9;color:#135d4c;padding:5px 10px;font-size:.75rem;font-weight:700}.card{background:white;border:1px solid #dce8e8;border-radius:14px;padding:22px;box-shadow:0 5px 20px #204a4a0c}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}.wide{grid-column:span 3}.notice{border-left:4px solid #d4973b;background:#fff9ed;padding:12px 16px;margin:16px 0;border-radius:4px}.button{display:inline-block;border:0;background:#126b63;color:white;padding:11px 17px;border-radius:8px;text-decoration:none;font-weight:700;cursor:pointer}.secondary{background:#e6f2ef;color:#155e55}.muted{color:#556e76;font-size:.91rem}.identity{display:flex;gap:32px;flex-wrap:wrap}.identity div{min-width:120px}dt{font-size:.75rem;color:#60777e;text-transform:uppercase}dd{margin:5px 0;font-weight:700}.item{border-top:1px solid #e5eeee;padding:12px 0}.item strong{display:block}.item p{margin:5px 0;font-size:.9rem}.count{float:right;background:#e8f3f1;border-radius:15px;padding:3px 9px;color:#21675c;font-size:.8rem}.checklist label{display:block;padding:8px 0}.status{font-size:.91rem;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap}details{margin-top:12px}code{overflow-wrap:anywhere}.failure{color:#9a3425}@media(max-width:800px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}h1{font-size:1.7rem}}
+:root{font-family:Inter,system-ui,sans-serif;color:#142d40;background:#f2f6f7}*{box-sizing:border-box}body{margin:0}header{background:#123d48;color:white;padding:26px max(5vw,20px)}header p{color:#c7e3e0;max-width:800px}main{max-width:1250px;margin:auto;padding:24px}h1{font-size:2.2rem;margin:.4rem 0}h2{font-size:1.15rem}p{line-height:1.55}.eyebrow{font-size:.75rem;letter-spacing:.15em;font-weight:700;text-transform:uppercase;color:#9de1d0}.badge{border-radius:25px;background:#d8f2e9;color:#135d4c;padding:5px 10px;font-size:.75rem;font-weight:700}.card{background:white;border:1px solid #dce8e8;border-radius:14px;padding:22px;box-shadow:0 5px 20px #204a4a0c}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}.wide{grid-column:span 3}.notice{border-left:4px solid #d4973b;background:#fff9ed;padding:12px 16px;margin:16px 0;border-radius:4px}.button{display:inline-block;border:0;background:#126b63;color:white;padding:11px 17px;border-radius:8px;text-decoration:none;font-weight:700;cursor:pointer}.secondary{background:#e6f2ef;color:#155e55}.muted{color:#556e76;font-size:.91rem}.identity{display:flex;gap:32px;flex-wrap:wrap}.identity div{min-width:120px}dt{font-size:.75rem;color:#60777e;text-transform:uppercase}dd{margin:5px 0;font-weight:700}.item{border-top:1px solid #e5eeee;padding:12px 0}.item strong{display:block}.item p{margin:5px 0;font-size:.9rem}.count{float:right;background:#e8f3f1;border-radius:15px;padding:3px 9px;color:#21675c;font-size:.8rem}.checklist label{display:block;padding:8px 0}.status{font-size:.91rem;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap}details{margin-top:12px}code{overflow-wrap:anywhere}.failure{color:#9a3425}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#edf7f4;padding:15px;border-radius:10px}.stat strong{display:block;font-size:1.8rem}.bar{height:12px;background:#e6eeee;border-radius:8px;overflow:hidden}.bar span{display:block;background:#1b8b79;height:100%;border-radius:8px}.visual-row{margin:12px 0}.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end}.controls label{display:grid;gap:5px;font-size:.9rem;font-weight:600}select{padding:9px;border:1px solid #9eb4b3;border-radius:7px;background:white}#qr{margin:12px 0}#qr img,#qr canvas{max-width:100%}@media(max-width:800px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}h1{font-size:1.7rem}}
 </style>
 </head>
 <body>
@@ -16,10 +17,12 @@
 <div id="record" hidden>
 <section class="card"><span class="badge">Authorized patient context</span><h2>Patient overview</h2><dl class="identity"><div><dt>Name</dt><dd id="name">Loading…</dd></div><div><dt>Birth date</dt><dd id="birth">Loading…</dd></div><div><dt>Administrative gender</dt><dd id="gender">Loading…</dd></div></dl><p class="muted">The data shown is a point-in-time view from one sandbox. Confirm the patient's identity and information through your normal workflow.</p></section>
 <div class="grid">
+<section class="card wide"><span class="badge">Interactive overview</span><h2>Medication order insights</h2><p class="muted">Counts describe returned medication orders, not medicines the patient currently takes. Adjust the filter to explore the records below.</p><div class="controls"><label>Order status<select id="status-filter"><option value="all">All statuses</option><option value="active">Active</option><option value="completed">Completed</option><option value="stopped">Stopped</option><option value="cancelled">Cancelled</option><option value="unknown">Unknown or not recorded</option><option value="other">Other statuses</option></select></label><label>Time period<select id="time-filter"><option value="all">All dates</option><option value="365">Last 12 months</option><option value="90">Last 90 days</option></select></label></div><p id="insight-note" role="status" class="muted">Waiting for medication data…</p><div class="stats"><div class="stat"><span>Matching orders</span><strong id="stat-total">—</strong></div><div class="stat"><span>Active orders</span><strong id="stat-active">—</strong></div><div class="stat"><span>Other or unknown</span><strong id="stat-other">—</strong></div></div><div id="chart-bars" aria-label="Medication orders by status"></div><p class="muted">Bars show counts within your selected filters. Dates use the order date; undated orders are excluded when a time period is selected. Counts may be incomplete.</p></section>
 <section class="card"><span id="med-count" class="count">—</span><h2>Medication orders</h2><p class="muted">MedicationRequest records, not proof of what the patient is taking.</p><div id="meds" class="status" role="status">Loading…</div></section>
 <section class="card"><span id="allergy-count" class="count">—</span><h2>Allergy records</h2><p class="muted">Review reported substances and clinical status with the patient.</p><div id="allergies" class="status" role="status">Loading…</div></section>
 <section class="card"><span id="condition-count" class="count">—</span><h2>Conditions</h2><p class="muted">Recorded conditions provide context for the conversation.</p><div id="conditions" class="status" role="status">Loading…</div></section>
 <section class="card wide checklist"><h2>Prepare the review conversation</h2><p>Use these prompts with the patient and follow your organization’s reconciliation process.</p><label><input type="checkbox"> Ask what medicines the patient actually takes, including nonprescription products.</label><label><input type="checkbox"> Confirm allergies and reactions with the patient.</label><label><input type="checkbox"> Discuss discrepancies with the appropriate care team.</label><p class="muted">These checkboxes stay in this browser page only. They do not update the EHR or confirm that medication reconciliation is complete.</p></section>
+<section class="card wide"><h2>Visit preparation QR</h2><p>Create a QR code for the general visit questions below. A phone can scan it to display the text; it does not contain patient information, FHIR records, a SMART Health Link, or a link to the patient chart.</p><button type="button" id="make-qr" class="button">Create questions QR</button><div id="qr" aria-label="QR code with generic visit questions"></div><p id="qr-status" role="status" class="muted"></p></section>
 <section class="card wide"><h2>About this record</h2><p>Each section is retrieved independently, so a failed request does not mean the patient has no records. Missing results are not evidence that there are no allergies or medicines. Records may be incomplete, outdated, or limited by permissions.</p><details><summary>FHIR resources and workflow</summary><p>The app reads the authorized <code>Patient</code>, then searches <code>MedicationRequest</code>, <code>AllergyIntolerance</code>, and <code>Condition</code> using that patient’s ID. The searches follow server pagination up to 20 pages per section. SMART authorization happens before these requests.</p></details></section>
 </div><p><a href="./" id="signout">End app session</a> <span class="muted">(does not sign out of the sandbox)</span></p>
 </div><p id="error" role="alert" class="failure" hidden></p>
@@ -27,53 +30,85 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+let medicationData = null;
 const launchReturn = new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error');
 function text(value, fallback = 'Not recorded') { return typeof value === 'string' && value.trim() ? value : fallback; }
 function concept(value) { if (!value) return 'Not recorded'; return text(value.text || (value.coding || []).map(c => c.display || c.code).find(Boolean)); }
 function patientName(patient) { const names = patient.name || []; const name = names.find(n => n.use === 'official') || names[0]; return name ? text(name.text || [...(name.given || []), name.family || ''].join(' ').trim()) : 'Not recorded'; }
 function details(label, value) { const p = document.createElement('p'); p.textContent = label + ': ' + value; return p; }
 function displayEntries(id, countId, entries, render, truncated) {
- const holder = $(id); holder.textContent = ''; $(countId).textContent = String(entries.length) + (truncated ? '+' : '');
- if (!entries.length) { holder.textContent = 'No matching records returned. This does not establish that none exist.'; return; }
- for (const resource of entries) { const item = document.createElement('div'); item.className = 'item'; render(item, resource); holder.appendChild(item); }
- if (truncated) { const p = document.createElement('p'); p.textContent = 'Only the first 20 pages are shown; more records may exist.'; holder.appendChild(p); }
+ const holder = $(id); holder.textContent = ''; $(countId).textContent = String(entries.length) + (truncated ? '+' : '');
+ if (!entries.length) { holder.textContent = 'No matching records returned. This does not establish that none exist.'; return; }
+ for (const resource of entries) { const item = document.createElement('div'); item.className = 'item'; render(item, resource); holder.appendChild(item); }
+ if (truncated) { const p = document.createElement('p'); p.textContent = 'Only the first 20 pages are shown; more records may exist.'; holder.appendChild(p); }
 }
 function heading(item, label) { const el = document.createElement('strong'); el.textContent = label; item.appendChild(el); }
 function renderMedication(item, r) {
- let med = r.medicationCodeableConcept ? concept(r.medicationCodeableConcept) : (r.medicationReference ? text(r.medicationReference.display, 'Medication reference (details not loaded)') : 'Medication not recorded');
- heading(item, med); item.appendChild(details('Order status', text(r.status)));
- const dosage = (r.dosageInstruction || []).map(d => d.text).filter(Boolean).join('; '); item.appendChild(details('Directions', text(dosage, 'Not recorded in free text')));
- item.appendChild(details('Ordered', text(r.authoredOn)));
+ let med = r.medicationCodeableConcept ? concept(r.medicationCodeableConcept) : (r.medicationReference ? text(r.medicationReference.display, 'Medication reference (details not loaded)') : 'Medication not recorded');
+ heading(item, med); item.appendChild(details('Order status', text(r.status)));
+ const dosage = (r.dosageInstruction || []).map(d => d.text).filter(Boolean).join('; '); item.appendChild(details('Directions', text(dosage, 'Not recorded in free text')));
+ item.appendChild(details('Ordered', text(r.authoredOn)));
 }
 function renderAllergy(item, r) { heading(item, concept(r.code)); item.appendChild(details('Clinical status', concept(r.clinicalStatus))); const reactions = (r.reaction || []).flatMap(x => (x.manifestation || []).map(concept)); item.appendChild(details('Reported reactions', reactions.length ? reactions.join(', ') : 'Not recorded')); }
 function renderCondition(item, r) { heading(item, concept(r.code)); item.appendChild(details('Clinical status', concept(r.clinicalStatus))); item.appendChild(details('Verification status', concept(r.verificationStatus))); }
 async function readPages(client, resourceType, patientId) {
- let next = resourceType + '?patient=' + encodeURIComponent(patientId) + '&_count=100'; let entries = [], pages = 0;
- while (next && pages < 20) {
-  const bundle = await client.request(next); if (!bundle || bundle.resourceType !== 'Bundle') throw new Error('Invalid FHIR response');
-  entries.push(...(bundle.entry || []).map(e => e.resource).filter(r => r && r.resourceType === resourceType));
-  const link = (bundle.link || []).find(l => l.relation === 'next'); next = link && link.url;
-  if (next && new URL(next, client.state.serverUrl).origin !== new URL(client.state.serverUrl).origin) throw new Error('Unexpected pagination origin');
-  pages++;
- }
- return {entries, truncated: !!next};
+ let next = resourceType + '?patient=' + encodeURIComponent(patientId) + '&_count=100'; let entries = [], pages = 0;
+ while (next && pages < 20) {
+  const bundle = await client.request(next); if (!bundle || bundle.resourceType !== 'Bundle') throw new Error('Invalid FHIR response');
+  entries.push(...(bundle.entry || []).map(e => e.resource).filter(r => r && r.resourceType === resourceType));
+  const link = (bundle.link || []).find(l => l.relation === 'next'); next = link && link.url;
+  if (next && new URL(next, client.state.serverUrl).origin !== new URL(client.state.serverUrl).origin) throw new Error('Unexpected pagination origin');
+  pages++;
+ }
+ return {entries, truncated: !!next};
 }
 async function loadSection(client, type, patientId, target, count, render) {
- try { const result = await readPages(client, type, patientId); displayEntries(target, count, result.entries, render, result.truncated); }
- catch (_) { $(target).textContent = 'Could not load this section. This does not mean there are no records.'; $(target).classList.add('failure'); $(count).textContent = 'Unavailable'; }
+ try { const result = await readPages(client, type, patientId); if (type === 'MedicationRequest') { medicationData = result; updateInsights(); } else displayEntries(target, count, result.entries, render, result.truncated); }
+ catch (_) { if (type === 'MedicationRequest') $('insight-note').textContent = 'Medication data is unavailable; counts cannot be calculated.'; $(target).textContent = 'Could not load this section. This does not mean there are no records.'; $(target).classList.add('failure'); $(count).textContent = 'Unavailable'; }
 }
+
+function statusGroup(r) { const s = (r.status || '').toLowerCase(); if (['active','completed','stopped','cancelled'].includes(s)) return s; return !s || s === 'unknown' ? 'unknown' : 'other'; }
+function updateInsights() {
+ if (!medicationData) return;
+ const status = $('status-filter').value, days = $('time-filter').value;
+ const now = Date.now(), cutoff = now - Number(days) * 86400000;
+ const records = medicationData.entries.filter(r => {
+  if (status !== 'all' && statusGroup(r) !== status) return false;
+  if (days !== 'all') { const t = Date.parse(r.authoredOn || ''); if (!Number.isFinite(t) || t < cutoff || t > now) return false; }
+  return true;
+ });
+ const groups = ['active','completed','stopped','cancelled','unknown','other'];
+ const counts = Object.fromEntries(groups.map(g => [g, records.filter(r => statusGroup(r) === g).length]));
+ $('stat-total').textContent = records.length + (medicationData.truncated ? '+' : '');
+ $('stat-active').textContent = counts.active + (medicationData.truncated ? '+' : '');
+ $('stat-other').textContent = (records.length - counts.active) + (medicationData.truncated ? '+' : '');
+ $('insight-note').textContent = medicationData.truncated ? 'Only the first 20 pages were loaded; the counts may be incomplete.' : 'Showing ' + records.length + ' matching order(s) from the returned records.';
+ const bars = $('chart-bars'); bars.textContent = '';
+ groups.forEach(g => { const row = document.createElement('div'); row.className = 'visual-row'; const label = document.createElement('div'); label.textContent = g.charAt(0).toUpperCase() + g.slice(1) + ': ' + counts[g]; const track = document.createElement('div'); track.className = 'bar'; const fill = document.createElement('span'); fill.style.width = (records.length ? counts[g] / records.length * 100 : 0) + '%'; track.appendChild(fill); row.appendChild(label); row.appendChild(track); bars.appendChild(row); });
+ displayEntries('meds', 'med-count', records, renderMedication, medicationData.truncated);
+ if (!records.length && medicationData.entries.length) $('meds').textContent = 'No orders match these filters. Change the filters to see other returned orders.';
+}
+$('status-filter').addEventListener('change', updateInsights);
+$('time-filter').addEventListener('change', updateInsights);
+$('make-qr').addEventListener('click', function () {
+ const holder = $('qr'); holder.textContent = '';
+ const message = 'Visit preparation questions:\n1. Which medicines am I taking, including nonprescription products?\n2. What allergies and reactions should we review?\n3. Are there differences we should discuss?';
+ try { if (typeof QRCode === 'undefined') throw new Error('QR library unavailable'); new QRCode(holder, {text: message, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M}); $('qr-status').textContent = 'Scan to read the generic questions. No patient data is included.'; }
+ catch (_) { $('qr-status').textContent = 'QR code could not be created. Check your internet connection and try again.'; }
+});
+
 async function loadPatient(client) {
- try {
-  const patient = await client.patient.read(); const id = client.patient.id;
-  if (!id) throw new Error('No patient context');
-  $('name').textContent = patientName(patient); $('birth').textContent = text(patient.birthDate); $('gender').textContent = text(patient.gender);
-  $('signed-out').hidden = true; $('record').hidden = false;
-  await Promise.all([
-   loadSection(client, 'MedicationRequest', id, 'meds', 'med-count', renderMedication),
-   loadSection(client, 'AllergyIntolerance', id, 'allergies', 'allergy-count', renderAllergy),
-   loadSection(client, 'Condition', id, 'conditions', 'condition-count', renderCondition)
-  ]);
- } catch (_) { $('error').textContent = 'Could not load the authorized patient. Please launch again and select a patient.'; $('error').hidden = false; }
+ try {
+  const patient = await client.patient.read(); const id = client.patient.id;
+  if (!id) throw new Error('No patient context');
+  $('name').textContent = patientName(patient); $('birth').textContent = text(patient.birthDate); $('gender').textContent = text(patient.gender);
+  $('signed-out').hidden = true; $('record').hidden = false;
+  await Promise.all([
+   loadSection(client, 'MedicationRequest', id, 'meds', 'med-count', renderMedication),
+   loadSection(client, 'AllergyIntolerance', id, 'allergies', 'allergy-count', renderAllergy),
+   loadSection(client, 'Condition', id, 'conditions', 'condition-count', renderCondition)
+  ]);
+ } catch (_) { $('error').textContent = 'Could not load the authorized patient. Please launch again and select a patient.'; $('error').hidden = false; }
 }
 FHIR.oauth2.ready().then(loadPatient).catch(function () { if (launchReturn) { $('error').textContent = 'SMART authorization could not be completed. Please try launching again.'; $('error').hidden = false; } });
 $('signout').addEventListener('click', function (event) { event.preventDefault(); sessionStorage.clear(); location.href = './'; });
