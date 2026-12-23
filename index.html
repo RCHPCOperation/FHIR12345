@@ -3,26 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient record | SMART Patient App</title>
+  <title>Visit &amp; Research Passport | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
+    :root {
+      color: #17212b;
+      background: #f5f7fa;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
     body {
       max-width: 48rem;
       margin: 0 auto;
       padding: 1.25rem;
-      color: #17212b;
-      background: #f5f7fa;
-      font: 1rem/1.55 system-ui, sans-serif;
+      font-size: 1rem;
+      line-height: 1.55;
     }
     main { padding-bottom: 2rem; }
-    h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.2; }
     section { margin-top: 1.25rem; }
     .card {
       padding: 1rem;
       border: 1px solid #cbd5df;
       border-radius: .75rem;
-      background: white;
+      background: #fff;
     }
     .identity {
       display: grid;
@@ -41,18 +45,21 @@
     }
     .result:first-child { border-top: 0; padding-top: 0; }
     .date { display: block; font-size: .9rem; font-weight: 400; }
-    #error {
-      padding: .8rem;
-      border-left: .25rem solid #8b2c24;
-      background: white;
-    }
     button, textarea { font: inherit; }
+    button { padding: .5rem .8rem; }
+    button:disabled { cursor: not-allowed; }
     textarea {
       box-sizing: border-box;
       width: 100%;
       min-height: 5rem;
+      margin-top: .75rem;
     }
     #qr { margin-top: .75rem; }
+    #error {
+      padding: .8rem;
+      border-left: .25rem solid #8b2c24;
+      background: #fff;
+    }
     a { color: #064f8c; }
     @media (max-width: 28rem) {
       .result { grid-template-columns: 1fr; gap: .15rem; }
@@ -61,11 +68,11 @@
 </head>
 <body>
   <main>
-    <h1>Patient record</h1>
+    <h1>Visit &amp; Research Passport</h1>
 
     <section id="signed-out">
       <h2>Sign in to view your record</h2>
-      <p>Sign in as the sandbox patient to view your identity and recent results.</p>
+      <p>Sign in as the sandbox patient to review your identity and recent results.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -81,6 +88,10 @@
           <div><dt>Birth date</dt><dd id="patient-birth-date">Loading…</dd></div>
           <div><dt>Age</dt><dd id="patient-age">Loading…</dd></div>
         </dl>
+        <p>
+          Review these results before your visit. You can choose to share them
+          with a nurse or research coordinator using the link below.
+        </p>
       </section>
 
       <section class="card" aria-labelledby="results-heading">
@@ -96,8 +107,18 @@
 
       <section class="card" aria-labelledby="share-heading">
         <h2 id="share-heading">Share these results</h2>
-        <p>The QR code opens an encrypted share link containing your patient identity and matching observations.</p>
-        <button id="share" type="button">Create QR code</button>
+        <p>
+          Creating a link uploads an encrypted copy of the Patient and matching
+          Observations to the demo share service. Anyone with the complete link
+          may be able to open it.
+        </p>
+        <p>
+          <label>
+            <input id="share-confirm" type="checkbox">
+            I choose to create a share link for this Patient and matching results.
+          </label>
+        </p>
+        <button id="share" type="button" disabled>Create QR code</button>
         <p id="share-status" role="status"></p>
         <textarea id="share-link" aria-label="Share link" hidden readonly></textarea>
         <div id="qr" aria-label="QR code for the encrypted share link"></div>
@@ -123,6 +144,10 @@
           showError("We could not load your patient record. Please try signing in again.");
         }
       });
+
+    document.getElementById("share-confirm").addEventListener("change", function (event) {
+      document.getElementById("share").disabled = !event.target.checked;
+    });
 
     document.getElementById("share").addEventListener("click", function () {
       createHealthLink().catch(function () {
@@ -340,6 +365,9 @@
 
     // This encrypts the Patient and matching Observations, hosts the encrypted file, and shows its QR code.
     async function createHealthLink() {
+      if (!document.getElementById("share-confirm").checked) {
+        throw new Error("Please confirm before creating a share link.");
+      }
       if (!patientRecord) throw new Error("Patient record is not ready.");
 
       var status = document.getElementById("share-status");
@@ -352,7 +380,7 @@
         timestamp: new Date().toISOString(),
         entry: [patientRecord].concat(observationRecords).map(function (resource) {
           return {
-            fullUrl: "urn:uuid:" + (resource.id || crypto.randomUUID()),
+            fullUrl: "urn:uuid:" + crypto.randomUUID(),
             resource: resource
           };
         })
@@ -395,7 +423,7 @@
       var payload = {
         url: "https://api.vaxx.link/api/shl/" + shl.id,
         key: key,
-        label: "Patient results"
+        label: "Patient visit results"
       };
       var viewer = "https://viewer.tcpdev.org/shlink.html#shlink:/" +
         base64url(JSON.stringify(payload));
