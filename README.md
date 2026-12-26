@@ -22,8 +22,6 @@ CareBridge Insights is a practitioner-facing SMART on FHIR application for explo
 6. Open a patient record to review available conditions, medication orders, allergies, and observations. Use **Back to results** to return to the list.
 7. Optionally download the masked CSV or create an experimental QR link for a synthetic patient record.
 
-**Before submitting:** Test these instructions and the deployed links from beginning to end. The QR recipient view must be tested separately; this README does not assert that it works.
-
 ## Requirement 1: Working app and clear purpose
 
 CareBridge Insights is intended for a practitioner exploring a patient population. The app helps organize returned records by condition and present information for preliminary review and discussion. It does not diagnose, recommend treatment, or establish trial eligibility.
@@ -134,6 +132,3 @@ Age and gender filters change the charts and medication insights, not the patien
 | `index.html` | Completes authorization and provides the search, insights, patient view, CSV, and experimental QR functionality. |
 | `README.md` | Launch instructions and supporting credential explanations. |
 
-## Final check before submission
-
-Test the deployed application, the repository link, and the complete launch flow. Record the working app and explain requirements 1–5, including the actual SMART configuration and code. Check that the video is accessible, does not expose credentials, and complies with the credential recording time limit.
