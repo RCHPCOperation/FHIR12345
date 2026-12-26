@@ -62,6 +62,51 @@ The application uses **FHIR Client for JavaScript 3.0.1** (`fhirclient.js`) and 
 
 The intended sequence is: open `launch.html` → sign in and authorize → return to `index.html` with an authorization code → the SDK completes the token exchange → the client makes FHIR requests using the resulting access. The SDK manages protocol details; the recording should show and explain the actual configuration and code.
 
+## CareBridge Insights: Application Workflow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Practitioner
+    participant L as launch.html
+    participant S as SMART Sandbox
+    participant A as index.html
+    participant F as FHIR R4 Server
+
+    Note over P,F: 1. Sign-in and authorization
+
+    P->>L: Open the application
+    L->>S: Start provider authorization
+    S-->>P: Show practitioner sign-in and permissions
+    P->>S: Sign in and approve access
+    S-->>A: Redirect with authorization code
+    A->>S: Complete code exchange through SMART library
+    S-->>A: Return access token
+
+    Note over P,F: 2. Search and population insights
+
+    P->>A: Select a condition and search
+    A->>F: Request matching Condition records
+    F-->>A: Return available condition records
+    A->>F: Request associated Patient records
+    F-->>A: Return patient demographics
+    A-->>P: Show patient list and age and gender charts
+
+    A->>F: Request observations and medication orders
+    F-->>A: Return available clinical records
+    A-->>P: Show BMI and linked medication insights
+
+    Note over P,F: 3. Patient review and download
+
+    P->>A: Open a patient record
+    A->>F: Request clinical records for the patient
+    F-->>A: Return available records
+    A-->>P: Display patient details
+
+    P->>A: Download masked patient details
+    A-->>P: Generate an Excel-compatible CSV
+```
+
 ## Requirement 4: Accurate and understandable information
 
 The app uses labels such as **Not specified**, displays loading messages, and distinguishes a request failure from a response that returned no records. A missing allergy or other record does not prove the patient has none. Medication orders are not proof that a patient took a medication.
