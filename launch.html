@@ -14,10 +14,8 @@
   </main>
   <script>
     // Provider standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is provider-standalone (the 2 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
+    // The simulation configuration requests provider standalone launch.
+    // The sandbox controls the actual login and authorization screens.
     var launchOptions = [
       2, "", "", "AUTO",
       0, 0, 0,
