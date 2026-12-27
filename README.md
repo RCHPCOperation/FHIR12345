@@ -10,7 +10,7 @@ CareBridge Insights is an educational prototype. It runs as static files on GitH
 |---|---|
 | **Live app (start here)** | https://rchpcoperation.github.io/FHIR12345/launch.html |
 | **Repository** | https://github.com/rchpcoperation/FHIR12345 |
-| **Video demonstration** | `<YouTube link>` |
+| **Video demonstration** | https://www.youtube.com/watch?v=vIVxZRNrgSE |
 | **SMART library** | [FHIR Client for JavaScript (fhirclient.js) 3.0.1](https://docs.smarthealthit.org/client-js/) |
 | **FHIR version** | R4 |
 
