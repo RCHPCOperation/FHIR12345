@@ -39,7 +39,7 @@ CareBridge Insights is an educational prototype. It runs as static files on GitH
 | **3. Launch mode** | Provider standalone launch |
 | **4. Settings to enter** | None. The public client ID, scopes, sandbox URL and redirect are already in `launch.html` (see Requirement 3). |
 
-**5. Steps, in order**
+| **5. Steps, in order** |
 
 1. Open the first URL above. The browser is redirected straight to the sandbox.
 2. On **Practitioner Login**, choose any practitioner and select **Login**. The sandbox accepts any password for its demo users.
@@ -50,7 +50,7 @@ CareBridge Insights is an educational prototype. It runs as static files on GitH
 7. In the **Patient list**, select **Open record** on any patient. Expand Conditions, Medication orders, Allergies or Observations. Select **Back to results** to return.
 8. Select **Download patient details (masked)** to save a CSV that opens in Excel.
 9. *(Optional)* Select **Create QR to share patient details** to create an experimental link for a synthetic patient record.
-10. Select **End app session** (top right) to close the app session.
+10. Select **End app session** (top right) to close the app session. |
 
 **6. What a successful launch shows**
 
